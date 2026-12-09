@@ -133,7 +133,7 @@ func parse_entry(scanner *bufio.Scanner) (entry Entry, err error, stop bool) {
 	}
 }
 
-func Save(config Config, dst_file string) error {
+func Save(config *Config, dst_file string) error {
 	file, err := os.Create(dst_file)
 	if err != nil {
 		return err

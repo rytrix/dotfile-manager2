@@ -1,88 +1,91 @@
 package main
 
 import "fmt"
+import "flag"
 
 import "github.com/rytrix/dotfile-manager2/parser"
 import "github.com/rytrix/dotfile-manager2/utils"
 
-/*
-	 	TODO:
-		CLI interface
-
-		Profile List
-
-		Implement deploy
-		Implement remove links
-
-		Store config.old
-*/
-
 func main() {
-	config, err := parser.Load("test")
-	if err != nil {
-		fmt.Println(err.Error())
+	dryrun := flag.Bool("dryrun", true, "print actions without doing them")
+	help := flag.Bool("help", false, "print the help menu")
+	config_file := flag.String("config", "config", "the config file to load")
+	profiles := flag.Bool("profiles", false, "print available profiles and exit")
+	deploy_section := flag.String("deploy", "", "symlink the provided section")
+	clean_section := flag.String("clean", "", "remove symlinks for the provided section")
+
+	flag.Parse()
+
+	if *dryrun {
+		fmt.Println("Dryrun")
+	}
+	if *help {
+		flag.Usage()
 		return
 	}
 
-	err = deploy(&config, "debian-server", true)
+	config, err := parser.Load(*config_file)
 	if err != nil {
-		fmt.Println(err.Error())
+		fmt.Println("Failed to", err.Error())
 		return
 	}
 
-	err = undeploy(&config, "old", true)
-	if err != nil {
-		fmt.Println(err.Error())
+	if *profiles {
+		print_profiles(&config)
 		return
 	}
 
-	err = parser.Save(config, "test.old")
-	if err != nil {
-		fmt.Println(err.Error())
-		return
-	}
-}
-
-func undeploy(config *parser.Config, in_profile string, dryrun bool) error {
-	if section, ok := config.Profiles[in_profile]; ok {
-		err := undeploy_section(config, section, dryrun)
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-func undeploy_section(config *parser.Config, section *parser.Section, dryrun bool) error {
-	if section.Parent != "" {
-		if parent_section, ok := config.Profiles[section.Parent]; ok {
-			err := undeploy_section(config, parent_section, dryrun)
+	if *deploy_section != "" {
+		// clean old config, if it exists
+		old_config, err := parser.Load(*config_file + ".old")
+		if err == nil {
+			err = clean(&old_config, "old", *dryrun)
 			if err != nil {
-				return err
+				fmt.Println("Failed to", err.Error())
+				return
 			}
-		} else {
-			return fmt.Errorf("Could not find section parent \"%s\"", section.Parent)
 		}
-	}
 
-	for _, entry := range section.Entries {
-		err := utils.RemoveSymlink(entry.Dst, dryrun)
+		// Deploy new config
+		err = deploy(&config, *deploy_section, *dryrun)
 		if err != nil {
-			fmt.Printf("Failed to remove symlink: %s", err.Error())
+			fmt.Println("Failed to", err.Error())
+			return
+		}
+
+		// Save the config file with the old section included as .old
+		err = parser.Save(&config, *config_file+".old")
+		if err != nil {
+			fmt.Println("Failed to", err.Error())
+			return
 		}
 	}
 
-	return nil
+	if *clean_section != "" {
+		err = clean(&config, *clean_section, *dryrun)
+		if err != nil {
+			fmt.Println("Failed to", err.Error())
+			return
+		}
+	}
+}
+
+func print_profiles(config *parser.Config) {
+	for name := range config.Profiles {
+		fmt.Println(name)
+	}
 }
 
 func deploy(config *parser.Config, in_profile string, dryrun bool) error {
 	if section, ok := config.Profiles[in_profile]; ok {
+		fmt.Printf("Deploying %s\n", in_profile)
 		config.Profiles["old"] = &parser.Section{Parent: ""}
 		err := deploy_section(config, section, dryrun)
 		if err != nil {
 			return err
 		}
+	} else {
+		return fmt.Errorf("deploy \"%s\"", in_profile)
 	}
 
 	return nil
@@ -96,7 +99,7 @@ func deploy_section(config *parser.Config, section *parser.Section, dryrun bool)
 				return err
 			}
 		} else {
-			return fmt.Errorf("Could not find section parent \"%s\"", section.Parent)
+			return fmt.Errorf("find section parent \"%s\"", section.Parent)
 		}
 	}
 
@@ -104,7 +107,43 @@ func deploy_section(config *parser.Config, section *parser.Section, dryrun bool)
 		config.Profiles["old"].Entries = append(config.Profiles["old"].Entries, parser.Entry{Src: entry.Src, Dst: entry.Dst})
 		err := utils.Symlink(entry.Src, entry.Dst, dryrun)
 		if err != nil {
-			fmt.Printf("Failed to symlink: %s", err.Error())
+			fmt.Printf("symlink: %s", err.Error())
+		}
+	}
+
+	return nil
+}
+
+func clean(config *parser.Config, in_profile string, dryrun bool) error {
+	if section, ok := config.Profiles[in_profile]; ok {
+		fmt.Printf("Cleaning %s\n", in_profile)
+		err := clean_section(config, section, dryrun)
+		if err != nil {
+			return err
+		}
+	} else {
+		return fmt.Errorf("clean \"%s\"", in_profile)
+	}
+
+	return nil
+}
+
+func clean_section(config *parser.Config, section *parser.Section, dryrun bool) error {
+	if section.Parent != "" {
+		if parent_section, ok := config.Profiles[section.Parent]; ok {
+			err := clean_section(config, parent_section, dryrun)
+			if err != nil {
+				return err
+			}
+		} else {
+			return fmt.Errorf("find section parent \"%s\"", section.Parent)
+		}
+	}
+
+	for _, entry := range section.Entries {
+		err := utils.RemoveSymlink(entry.Dst, dryrun)
+		if err != nil {
+			fmt.Printf("remove symlink: %s", err.Error())
 		}
 	}
 
