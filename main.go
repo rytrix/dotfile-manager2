@@ -54,10 +54,12 @@ func main() {
 		}
 
 		// Save the config file with the old section included as .old
-		err = parser.Save(&config, *config_file+".old")
-		if err != nil {
-			fmt.Println("Failed to", err.Error())
-			return
+		if !*dryrun {
+			err = parser.Save(&config, *config_file+".old")
+			if err != nil {
+				fmt.Println("Failed to", err.Error())
+				return
+			}
 		}
 	}
 
