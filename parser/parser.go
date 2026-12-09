@@ -18,7 +18,7 @@ type Section struct {
 }
 
 type Config struct {
-	Profile map[string]*Section
+	Profiles map[string]*Section
 }
 
 func Load(src_file string) (Config, error) {
@@ -72,18 +72,18 @@ func parse_header(scanner *bufio.Scanner, config *Config) (hit_header bool, err 
 			before = strings.TrimSpace(before)
 			after = strings.TrimSpace(after)
 
-			config.Profile[before] = &Section{}
-			config.Profile[before].Parent = after
+			config.Profiles[before] = &Section{}
+			config.Profiles[before].Parent = after
 
-			hit_header := parse_entries(scanner, config.Profile[before])
+			hit_header := parse_entries(scanner, config.Profiles[before])
 			return hit_header, nil
 		} else {
 			text = strings.TrimSpace(text)
 
-			config.Profile[text] = &Section{}
-			config.Profile[text].Parent = ""
+			config.Profiles[text] = &Section{}
+			config.Profiles[text].Parent = ""
 
-			hit_header := parse_entries(scanner, config.Profile[text])
+			hit_header := parse_entries(scanner, config.Profiles[text])
 			return hit_header, nil
 		}
 	}
@@ -140,8 +140,12 @@ func Save(config Config, dst_file string) error {
 	}
 	defer file.Close()
 
-	for name, section := range config.Profile {
-		fmt.Fprintf(file, "[%s inherits %s]\n", name, section.Parent)
+	for name, section := range config.Profiles {
+		if section.Parent != "" {
+			fmt.Fprintf(file, "[%s inherits %s]\n", name, section.Parent)
+		} else {
+			fmt.Fprintf(file, "[%s]\n", name)
+		}
 
 		for _, entry := range section.Entries {
 			fmt.Fprintf(file, "%s -> %s\n", entry.Src, entry.Dst)
