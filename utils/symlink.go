@@ -15,7 +15,7 @@ func Symlink(src string, dst string, dryrun bool) error {
 	// If dst does exist and it's a symlink, remove the symlink
 	// If Lstat returns an error, the file doesn't exist
 	if err == nil {
-		if info.Mode()&os.ModeSymlink == 0 {
+		if info.Mode()&os.ModeSymlink != 0 {
 			err := os.Remove(dst)
 			if err != nil {
 				return err
@@ -43,7 +43,7 @@ func RemoveSymlink(dst string, dryrun bool) error {
 	// If dst does exist and it's a symlink, remove the symlink
 	// If Lstat returns an error, the file doesn't exist
 	if err == nil {
-		if info.Mode()&os.ModeSymlink == 0 {
+		if info.Mode()&os.ModeSymlink != 0 {
 			err := os.Remove(dst)
 			if err != nil {
 				return err
