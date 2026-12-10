@@ -1,9 +1,36 @@
 package utils
 
-import "os"
-import "fmt"
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+func fullPath(s string) (string, error) {
+	if s, found := strings.CutPrefix(s, "~"); found {
+		home_dir, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+		s = home_dir + s
+
+		return s, nil
+	}
+
+	return filepath.Abs(s)
+}
 
 func Symlink(src string, dst string, dryrun bool) error {
+	src, err := fullPath(src)
+	if err != nil {
+		return err
+	}
+	dst, err = fullPath(dst)
+	if err != nil {
+		return err
+	}
+
 	if dryrun {
 		fmt.Printf("Symlinking (src)\"%s\" to (dst)\"%s\"\n", src, dst)
 		return nil
@@ -32,6 +59,11 @@ func Symlink(src string, dst string, dryrun bool) error {
 }
 
 func RemoveSymlink(dst string, dryrun bool) error {
+	dst, err := fullPath(dst)
+	if err != nil {
+		return err
+	}
+
 	if dryrun {
 		fmt.Printf("Removing symlink \"%s\"\n", dst)
 		return nil
