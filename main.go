@@ -35,6 +35,11 @@ func main() {
 		return
 	}
 
+	if *deploy_section == "old" {
+		fmt.Printf("Cannot deploy section \"old\", it is reserved")
+		return
+	}
+
 	if *deploy_section != "" {
 		// clean old config, if it exists
 		old_config, err := parser.Load(*config_file + ".old")
@@ -115,7 +120,7 @@ func deploy_section(config *parser.Config, section *parser.Section, dryrun bool)
 	for _, entry := range section.Entries {
 		err := utils.Symlink(entry.Src, entry.Dst, dryrun)
 		if err != nil {
-			fmt.Printf("symlink: %s", err.Error())
+			fmt.Printf("Failed to symlink: %s\n", err.Error())
 		} else {
 			config.Profiles["old"].Entries = append(config.Profiles["old"].Entries, parser.Entry{Src: entry.Src, Dst: entry.Dst})
 		}
@@ -153,7 +158,7 @@ func clean_section(config *parser.Config, section *parser.Section, dryrun bool) 
 	for _, entry := range section.Entries {
 		err := utils.RemoveSymlink(entry.Dst, dryrun)
 		if err != nil {
-			fmt.Printf("remove symlink: %s", err.Error())
+			fmt.Printf("Failed to remove symlink: %s\n", err.Error())
 		}
 	}
 
