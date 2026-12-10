@@ -35,13 +35,13 @@ func Load(src_file string) (Config, error) {
 	}
 
 	for scanner.Scan() {
-		hit_header, err := parse_header(scanner, &result)
+		hit_header, err := parseHeader(scanner, &result)
 		if err != nil {
 			return Config{}, err
 		}
 
 		for hit_header {
-			hit_header, err = parse_header(scanner, &result)
+			hit_header, err = parseHeader(scanner, &result)
 			if err != nil {
 				return Config{}, err
 			}
@@ -56,7 +56,7 @@ func Load(src_file string) (Config, error) {
 	return result, nil
 }
 
-func parse_header(scanner *bufio.Scanner, config *Config) (hit_header bool, err error) {
+func parseHeader(scanner *bufio.Scanner, config *Config) (hit_header bool, err error) {
 	// Don't call scan in this
 	text := scanner.Text()
 	// [   header ] 	BAD
@@ -94,7 +94,7 @@ func parse_header(scanner *bufio.Scanner, config *Config) (hit_header bool, err 
 
 func parse_entries(scanner *bufio.Scanner, section *Section) (hit_header bool) {
 	for scanner.Scan() {
-		entry, err, stop := parse_entry(scanner)
+		entry, err, stop := parseEntry(scanner)
 		if err != nil {
 			if DEBUG {
 				fmt.Printf("parse_entry error: %s\n", err.Error())
@@ -114,7 +114,7 @@ func parse_entries(scanner *bufio.Scanner, section *Section) (hit_header bool) {
 	return false
 }
 
-func parse_entry(scanner *bufio.Scanner) (entry Entry, err error, stop bool) {
+func parseEntry(scanner *bufio.Scanner) (entry Entry, err error, stop bool) {
 	// Don't call scan in this
 	text := scanner.Text()
 	text = strings.TrimSpace(text)

@@ -31,7 +31,7 @@ func main() {
 	}
 
 	if *profiles {
-		print_profiles(&config)
+		printProfiles(&config)
 		return
 	}
 
@@ -84,7 +84,7 @@ func main() {
 	}
 }
 
-func print_profiles(config *parser.Config) {
+func printProfiles(config *parser.Config) {
 	for name := range config.Profiles {
 		fmt.Println(name)
 	}
@@ -94,7 +94,7 @@ func deploy(config *parser.Config, in_profile string, dryrun bool) error {
 	if section, ok := config.Profiles[in_profile]; ok {
 		fmt.Printf("Deploying %s\n", in_profile)
 		config.Profiles["old"] = &parser.Section{Parent: ""}
-		err := deploy_section(config, section, dryrun)
+		err := deploySection(config, section, dryrun)
 		if err != nil {
 			return err
 		}
@@ -105,10 +105,10 @@ func deploy(config *parser.Config, in_profile string, dryrun bool) error {
 	return nil
 }
 
-func deploy_section(config *parser.Config, section *parser.Section, dryrun bool) error {
+func deploySection(config *parser.Config, section *parser.Section, dryrun bool) error {
 	if section.Parent != "" {
 		if parent_section, ok := config.Profiles[section.Parent]; ok {
-			err := deploy_section(config, parent_section, dryrun)
+			err := deploySection(config, parent_section, dryrun)
 			if err != nil {
 				return err
 			}
@@ -132,7 +132,7 @@ func deploy_section(config *parser.Config, section *parser.Section, dryrun bool)
 func clean(config *parser.Config, in_profile string, dryrun bool) error {
 	if section, ok := config.Profiles[in_profile]; ok {
 		fmt.Printf("Cleaning %s\n", in_profile)
-		err := clean_section(config, section, dryrun)
+		err := cleanSection(config, section, dryrun)
 		if err != nil {
 			return err
 		}
@@ -143,10 +143,10 @@ func clean(config *parser.Config, in_profile string, dryrun bool) error {
 	return nil
 }
 
-func clean_section(config *parser.Config, section *parser.Section, dryrun bool) error {
+func cleanSection(config *parser.Config, section *parser.Section, dryrun bool) error {
 	if section.Parent != "" {
 		if parent_section, ok := config.Profiles[section.Parent]; ok {
-			err := clean_section(config, parent_section, dryrun)
+			err := cleanSection(config, parent_section, dryrun)
 			if err != nil {
 				return err
 			}
