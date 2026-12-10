@@ -44,20 +44,14 @@ func main() {
 		return
 	}
 
-	if *deploy_section == "old" {
-		fmt.Printf("Cannot deploy section \"old\", it is reserved\n")
-		return
-	}
-
 	if *deploy_section != "" {
-		// clean old config, if it exists
-		old_config, err := parser.Load(*config_file + ".old")
-
-		// Check if the profile exists
-		if _, ok := config.Profiles[*deploy_section]; !ok {
-			fmt.Printf("Failed to find section: \"%s\"\n", *deploy_section)
+		err := checkChain(&config, *deploy_section)
+		if err != nil {
+			fmt.Println("Failed to", err.Error())
 			return
 		}
+		// clean old config, if it exists
+		old_config, err := parser.Load(*config_file + ".old")
 
 		if err == nil {
 			err = clean(&old_config, "old", *dryrun)
@@ -85,12 +79,36 @@ func main() {
 	}
 
 	if *clean_section != "" {
+		err := checkChain(&config, *clean_section)
+		if err != nil {
+			fmt.Println("Failed to", err.Error())
+			return
+		}
 		err = clean(&config, *clean_section, *dryrun)
 		if err != nil {
 			fmt.Println("Failed to", err.Error())
 			return
 		}
 	}
+}
+
+func checkChain(config *parser.Config, name string) error {
+	seen := map[string]bool{}
+	for name != "" {
+		if seen[name] {
+			return fmt.Errorf("inheritance loop at section \"%s\"", name)
+		}
+		seen[name] = true
+		if name == "old" {
+			return fmt.Errorf("section \"old\" is reserved")
+		}
+		section, ok := config.Profiles[name]
+		if !ok {
+			return fmt.Errorf("find section \"%s\"", name)
+		}
+		name = section.Parent
+	}
+	return nil
 }
 
 func printProfiles(config *parser.Config) {
