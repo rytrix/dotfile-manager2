@@ -17,7 +17,7 @@ func main() {
 }
 
 func run() error {
-	dryrun := flag.Bool("dryrun", true, "print actions without doing them")
+	dryrun := flag.Bool("dryrun", false, "print actions without doing them")
 	help := flag.Bool("help", false, "print the help menu")
 	configFile := flag.String("config", "config", "the config file to load")
 	profiles := flag.Bool("profiles", false, "print available profiles and exit")

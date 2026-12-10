@@ -191,7 +191,7 @@ func TestCheckChain(t *testing.T) {
 
 func TestDryRunChangesNothing(t *testing.T) {
 	e := setup(t)
-	mustRun(t, "-config", e.cfg, "-deploy", "desk") // dry run is the default
+	mustRun(t, "-config", e.cfg, "-deploy", "desk", "-dryrun")
 	for _, name := range []string{"a", "b", "c"} {
 		assertMissing(t, e.link(name))
 	}
@@ -202,7 +202,7 @@ func TestDryRunKeepsOldFile(t *testing.T) {
 	e := setup(t)
 	before := "[old]\n/real -> /deployed\n"
 	writeFile(t, e.cfg+".old", before)
-	mustRun(t, "-config", e.cfg, "-deploy", "laptop")
+	mustRun(t, "-config", e.cfg, "-deploy", "laptop", "-dryrun")
 	assertContent(t, e.cfg+".old", before)
 }
 
@@ -294,7 +294,7 @@ func TestClean(t *testing.T) {
 	e := setup(t)
 	mustRun(t, "-config", e.cfg, "-deploy", "desk", "-dryrun=false")
 
-	mustRun(t, "-config", e.cfg, "-clean", "desk") // dry run
+	mustRun(t, "-config", e.cfg, "-clean", "desk", "-dryrun")
 	assertLink(t, e.link("a"), e.dot("a"))
 	if _, err := os.Stat(e.cfg + ".old"); err != nil {
 		t.Errorf("a dry-run clean should keep cfg.old: %v", err)
