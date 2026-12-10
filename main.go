@@ -38,6 +38,13 @@ func main() {
 	if *deploy_section != "" {
 		// clean old config, if it exists
 		old_config, err := parser.Load(*config_file + ".old")
+		
+		// Check if the profile exists
+		if _, ok := config.Profiles[*deploy_section]; !ok {
+			fmt.Printf("Failed to find section: %s\n", *deploy_section)
+			return
+		}
+
 		if err == nil {
 			err = clean(&old_config, "old", *dryrun)
 			if err != nil {
