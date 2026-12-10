@@ -26,6 +26,7 @@ func Load(src_file string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	defer file.Close()
 
 	scanner := bufio.NewScanner(file)
 
@@ -142,13 +143,22 @@ func Save(config *Config, dst_file string) error {
 
 	for name, section := range config.Profiles {
 		if section.Parent != "" {
-			fmt.Fprintf(file, "[%s inherits %s]\n", name, section.Parent)
+			_, err = fmt.Fprintf(file, "[%s inherits %s]\n", name, section.Parent)
+			if err != nil {
+				return err
+			}
 		} else {
-			fmt.Fprintf(file, "[%s]\n", name)
+			_, err = fmt.Fprintf(file, "[%s]\n", name)
+			if err != nil {
+				return err
+			}
 		}
 
 		for _, entry := range section.Entries {
-			fmt.Fprintf(file, "%s -> %s\n", entry.Src, entry.Dst)
+			_, err = fmt.Fprintf(file, "%s -> %s\n", entry.Src, entry.Dst)
+			if err != nil {
+				return err
+			}
 		}
 	}
 
