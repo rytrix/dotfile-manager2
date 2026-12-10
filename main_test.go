@@ -296,11 +296,31 @@ func TestClean(t *testing.T) {
 
 	mustRun(t, "-config", e.cfg, "-clean", "desk") // dry run
 	assertLink(t, e.link("a"), e.dot("a"))
+	if _, err := os.Stat(e.cfg + ".old"); err != nil {
+		t.Errorf("a dry-run clean should keep cfg.old: %v", err)
+	}
 
 	mustRun(t, "-config", e.cfg, "-clean", "desk", "-dryrun=false")
 	for _, name := range []string{"a", "b", "c"} {
 		assertMissing(t, e.link(name))
 	}
+	assertMissing(t, e.cfg+".old")
+
+	// cleaning again, with no cfg.old left, is not an error
+	mustRun(t, "-config", e.cfg, "-clean", "desk", "-dryrun=false")
+}
+
+// Cleaning a profile also removes what the last deploy made, even when that
+// was a different profile.
+func TestCleanAlsoCleansDeployedProfile(t *testing.T) {
+	e := setup(t)
+	mustRun(t, "-config", e.cfg, "-deploy", "desk", "-dryrun=false")
+
+	mustRun(t, "-config", e.cfg, "-clean", "laptop", "-dryrun=false")
+	for _, name := range []string{"a", "b", "c"} {
+		assertMissing(t, e.link(name))
+	}
+	assertMissing(t, e.cfg+".old")
 }
 
 func TestCleanRejectsBadChains(t *testing.T) {

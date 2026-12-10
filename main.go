@@ -1,5 +1,6 @@
 package main
 
+import "errors"
 import "fmt"
 import "os"
 import "flag"
@@ -54,12 +55,8 @@ func run() error {
 			return err
 		}
 
-		// clean old config, if it exists
-		oldConfig, err := parser.Load(configPath + ".old")
-		if err == nil {
-			if err := clean(&oldConfig, "old", *dryrun); err != nil {
-				return err
-			}
+		if err := cleanOld(configPath, *dryrun); err != nil {
+			return err
 		}
 
 		// Deploy new config
@@ -79,12 +76,33 @@ func run() error {
 		if err := checkChain(&config, *cleanSection); err != nil {
 			return err
 		}
+
+		if err := cleanOld(configPath, *dryrun); err != nil {
+			return err
+		}
+
 		if err := clean(&config, *cleanSection, *dryrun); err != nil {
+			return err
+		}
+
+		if *dryrun {
+			fmt.Printf("Removing \"%s\"\n", configPath+".old")
+		} else if err := os.Remove(configPath + ".old"); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
 	}
 
 	return nil
+}
+
+// cleanOld removes the links recorded in configPath.old by the last deploy,
+// if that file exists.
+func cleanOld(configPath string, dryrun bool) error {
+	oldConfig, err := parser.Load(configPath + ".old")
+	if err != nil {
+		return nil
+	}
+	return clean(&oldConfig, "old", dryrun)
 }
 
 func checkChain(config *parser.Config, name string) error {
