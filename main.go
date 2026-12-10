@@ -18,10 +18,10 @@ func main() {
 func run() error {
 	dryrun := flag.Bool("dryrun", true, "print actions without doing them")
 	help := flag.Bool("help", false, "print the help menu")
-	config_file := flag.String("config", "config", "the config file to load")
+	configFile := flag.String("config", "config", "the config file to load")
 	profiles := flag.Bool("profiles", false, "print available profiles and exit")
-	deploy_section := flag.String("deploy", "", "symlink the provided section")
-	clean_section := flag.String("clean", "", "remove symlinks for the provided section")
+	deploySection := flag.String("deploy", "", "symlink the provided section")
+	cleanSection := flag.String("clean", "", "remove symlinks for the provided section")
 
 	flag.Parse()
 
@@ -33,13 +33,13 @@ func run() error {
 		return nil
 	}
 
-	config_path, err := filepath.Abs(*config_file)
+	configPath, err := filepath.Abs(*configFile)
 	if err != nil {
 		return err
 	}
-	utils.ConfigPath = filepath.Dir(config_path)
+	utils.ConfigPath = filepath.Dir(configPath)
 
-	config, err := parser.Load(config_path)
+	config, err := parser.Load(configPath)
 	if err != nil {
 		return err
 	}
@@ -49,37 +49,37 @@ func run() error {
 		return nil
 	}
 
-	if *deploy_section != "" {
-		if err := checkChain(&config, *deploy_section); err != nil {
+	if *deploySection != "" {
+		if err := checkChain(&config, *deploySection); err != nil {
 			return err
 		}
 
 		// clean old config, if it exists
-		old_config, err := parser.Load(config_path + ".old")
+		oldConfig, err := parser.Load(configPath + ".old")
 		if err == nil {
-			if err := clean(&old_config, "old", *dryrun); err != nil {
+			if err := clean(&oldConfig, "old", *dryrun); err != nil {
 				return err
 			}
 		}
 
 		// Deploy new config
-		if err := deploy(&config, *deploy_section, *dryrun); err != nil {
+		if err := deploy(&config, *deploySection, *dryrun); err != nil {
 			return err
 		}
 
 		// Save the config file with the old section included as .old
 		if !*dryrun {
-			if err := parser.Save(&config, config_path+".old"); err != nil {
+			if err := parser.Save(&config, configPath+".old"); err != nil {
 				return err
 			}
 		}
 	}
 
-	if *clean_section != "" {
-		if err := checkChain(&config, *clean_section); err != nil {
+	if *cleanSection != "" {
+		if err := checkChain(&config, *cleanSection); err != nil {
 			return err
 		}
-		if err := clean(&config, *clean_section, *dryrun); err != nil {
+		if err := clean(&config, *cleanSection, *dryrun); err != nil {
 			return err
 		}
 	}
@@ -129,8 +129,8 @@ func deploy(config *parser.Config, in_profile string, dryrun bool) error {
 
 func deploySection(config *parser.Config, section *parser.Section, dryrun bool) error {
 	if section.Parent != "" {
-		if parent_section, ok := config.Profiles[section.Parent]; ok {
-			err := deploySection(config, parent_section, dryrun)
+		if parentSection, ok := config.Profiles[section.Parent]; ok {
+			err := deploySection(config, parentSection, dryrun)
 			if err != nil {
 				return err
 			}
@@ -167,8 +167,8 @@ func clean(config *parser.Config, in_profile string, dryrun bool) error {
 
 func cleanSection(config *parser.Config, section *parser.Section, dryrun bool) error {
 	if section.Parent != "" {
-		if parent_section, ok := config.Profiles[section.Parent]; ok {
-			err := cleanSection(config, parent_section, dryrun)
+		if parentSection, ok := config.Profiles[section.Parent]; ok {
+			err := cleanSection(config, parentSection, dryrun)
 			if err != nil {
 				return err
 			}

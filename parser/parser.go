@@ -21,8 +21,8 @@ type Config struct {
 	Profiles map[string]*Section
 }
 
-func Load(src_file string) (Config, error) {
-	file, err := os.Open(src_file)
+func Load(srcFile string) (Config, error) {
+	file, err := os.Open(srcFile)
 	if err != nil {
 		return Config{}, err
 	}
@@ -35,13 +35,13 @@ func Load(src_file string) (Config, error) {
 	}
 
 	for scanner.Scan() {
-		hit_header, err := parseHeader(scanner, &result)
+		hitHeader, err := parseHeader(scanner, &result)
 		if err != nil {
 			return Config{}, err
 		}
 
-		for hit_header {
-			hit_header, err = parseHeader(scanner, &result)
+		for hitHeader {
+			hitHeader, err = parseHeader(scanner, &result)
 			if err != nil {
 				return Config{}, err
 			}
@@ -79,16 +79,16 @@ func parseHeader(scanner *bufio.Scanner, config *Config) (hit_header bool, err e
 			config.Profiles[before] = &Section{}
 			config.Profiles[before].Parent = after
 
-			hit_header := parseEntries(scanner, config.Profiles[before])
-			return hit_header, nil
+			hitHeader := parseEntries(scanner, config.Profiles[before])
+			return hitHeader, nil
 		} else {
 			text = strings.TrimSpace(text)
 
 			config.Profiles[text] = &Section{}
 			config.Profiles[text].Parent = ""
 
-			hit_header := parseEntries(scanner, config.Profiles[text])
-			return hit_header, nil
+			hitHeader := parseEntries(scanner, config.Profiles[text])
+			return hitHeader, nil
 		}
 	}
 
