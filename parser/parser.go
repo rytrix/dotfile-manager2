@@ -166,5 +166,5 @@ func Save(config *Config, dst_file string) error {
 		}
 	}
 
-	return nil
+	return file.Close()
 }
