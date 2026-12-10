@@ -2,6 +2,7 @@ package main
 
 import "fmt"
 import "flag"
+import "path/filepath"
 
 import "github.com/rytrix/dotfile-manager2/parser"
 import "github.com/rytrix/dotfile-manager2/utils"
@@ -24,6 +25,14 @@ func main() {
 		return
 	}
 
+	var err error
+	*config_file, err = filepath.Abs(*config_file)
+	if err != nil {
+		fmt.Println("Failed to", err.Error())
+		return
+	}
+	utils.ConfigPath = filepath.Dir(*config_file)
+
 	config, err := parser.Load(*config_file)
 	if err != nil {
 		fmt.Println("Failed to", err.Error())
@@ -43,7 +52,7 @@ func main() {
 	if *deploy_section != "" {
 		// clean old config, if it exists
 		old_config, err := parser.Load(*config_file + ".old")
-		
+
 		// Check if the profile exists
 		if _, ok := config.Profiles[*deploy_section]; !ok {
 			fmt.Printf("Failed to find section: \"%s\"\n", *deploy_section)

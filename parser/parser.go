@@ -76,7 +76,7 @@ func parseHeader(scanner *bufio.Scanner, config *Config) (hit_header bool, err e
 			config.Profiles[before] = &Section{}
 			config.Profiles[before].Parent = after
 
-			hit_header := parse_entries(scanner, config.Profiles[before])
+			hit_header := parseEntries(scanner, config.Profiles[before])
 			return hit_header, nil
 		} else {
 			text = strings.TrimSpace(text)
@@ -84,7 +84,7 @@ func parseHeader(scanner *bufio.Scanner, config *Config) (hit_header bool, err e
 			config.Profiles[text] = &Section{}
 			config.Profiles[text].Parent = ""
 
-			hit_header := parse_entries(scanner, config.Profiles[text])
+			hit_header := parseEntries(scanner, config.Profiles[text])
 			return hit_header, nil
 		}
 	}
@@ -92,7 +92,7 @@ func parseHeader(scanner *bufio.Scanner, config *Config) (hit_header bool, err e
 	return false, nil
 }
 
-func parse_entries(scanner *bufio.Scanner, section *Section) (hit_header bool) {
+func parseEntries(scanner *bufio.Scanner, section *Section) (hit_header bool) {
 	for scanner.Scan() {
 		entry, err, stop := parseEntry(scanner)
 		if err != nil {
@@ -120,7 +120,7 @@ func parseEntry(scanner *bufio.Scanner) (entry Entry, err error, stop bool) {
 	text = strings.TrimSpace(text)
 
 	if strings.HasPrefix(text, "[") {
-		return Entry{}, fmt.Errorf("Entry is a header"), true
+		return Entry{}, fmt.Errorf("entry is a header"), true
 	}
 
 	before, after, found := strings.Cut(text, "->")
@@ -128,9 +128,13 @@ func parseEntry(scanner *bufio.Scanner) (entry Entry, err error, stop bool) {
 		before = strings.TrimSpace(before)
 		after = strings.TrimSpace(after)
 
+		if before == "" || after == "" {
+			return Entry{}, fmt.Errorf("entry has an empty side"), false
+		}
+
 		return Entry{before, after}, nil, false
 	} else {
-		return Entry{}, fmt.Errorf("Entry line missing \"->\""), false
+		return Entry{}, fmt.Errorf("entry line missing \"->\""), false
 	}
 }
 

@@ -3,23 +3,7 @@ package utils
 import (
 	"fmt"
 	"os"
-	"path/filepath"
-	"strings"
 )
-
-func fullPath(s string) (string, error) {
-	if s, found := strings.CutPrefix(s, "~"); found {
-		home_dir, err := os.UserHomeDir()
-		if err != nil {
-			return "", err
-		}
-		s = home_dir + s
-
-		return s, nil
-	}
-
-	return filepath.Abs(s)
-}
 
 func Symlink(src string, dst string, dryrun bool) error {
 	src, err := fullPath(src)
