@@ -18,7 +18,7 @@ func fullPath(s string) (string, error) {
 	}
 
 	if filepath.IsAbs(s) {
-		return s, nil
+		return filepath.Clean(s), nil
 	}
 
 	return filepath.Join(ConfigPath, s), nil

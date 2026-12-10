@@ -16,6 +16,9 @@ func TestFullPath(t *testing.T) {
 		{"~", "/home/test"},
 		{"~/x", "/home/test/x"},
 		{"~/.config/nvim", "/home/test/.config/nvim"},
+		{"~/x/", "/home/test/x"}, // trailing slash is dropped
+		{"~/", "/home/test"},
+		{"/abs//path/", "/abs/path"},
 		{"~x", "/cfg/dir/~x"}, // only "~" or "~/" means home
 		{"/abs/path", "/abs/path"},
 		{"rel/a", "/cfg/dir/rel/a"}, // relative to the config's folder
@@ -73,6 +76,34 @@ func TestSymlinkCreates(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertLink(t, dst, src)
+}
+
+// Missing parent folders of dst are created, private to the user (0700).
+func TestSymlinkCreatesParentDirs(t *testing.T) {
+	src, dir := paths(t)
+	dst := filepath.Join(dir, "a", "b", "dst")
+	if err := Symlink(src, dst, false); err != nil {
+		t.Fatal(err)
+	}
+	assertLink(t, dst, src)
+
+	for _, d := range []string{filepath.Join(dir, "a"), filepath.Join(dir, "a", "b")} {
+		info, err := os.Stat(d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if perm := info.Mode().Perm(); perm != 0o700 {
+			t.Errorf("%s has permissions %o, want 700", d, perm)
+		}
+	}
+}
+
+func TestSymlinkDryRunCreatesNoDirs(t *testing.T) {
+	src, dir := paths(t)
+	if err := Symlink(src, filepath.Join(dir, "a", "dst"), true); err != nil {
+		t.Fatal(err)
+	}
+	assertMissing(t, dir)
 }
 
 func TestSymlinkReplacesExistingSymlink(t *testing.T) {

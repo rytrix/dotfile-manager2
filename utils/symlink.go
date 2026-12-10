@@ -3,6 +3,7 @@ package utils
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 )
 
 func Symlink(src string, dst string, dryrun bool) error {
@@ -18,6 +19,11 @@ func Symlink(src string, dst string, dryrun bool) error {
 	if dryrun {
 		fmt.Printf("Symlinking (src)\"%s\" to (dst)\"%s\"\n", src, dst)
 		return nil
+	}
+
+	err = os.MkdirAll(filepath.Dir(dst), 0700)
+	if err != nil {
+		return err
 	}
 
 	// Check if the dst is a symlink
