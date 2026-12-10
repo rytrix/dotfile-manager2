@@ -60,13 +60,14 @@ func run() error {
 		}
 
 		// Deploy new config
-		if err := deploy(&config, *deploySection, *dryrun); err != nil {
+		deployed, err := deploy(&config, *deploySection, *dryrun)
+		if err != nil {
 			return err
 		}
 
-		// Save the config file with the old section included as .old
+		// Save what was deployed as the "old" section of .old
 		if !*dryrun {
-			if err := parser.Save(&config, configPath+".old"); err != nil {
+			if err := parser.Save(deployed, configPath+".old"); err != nil {
 				return err
 			}
 		}
@@ -130,25 +131,38 @@ func printProfiles(config *parser.Config) {
 	}
 }
 
-func deploy(config *parser.Config, in_profile string, dryrun bool) error {
-	if section, ok := config.Profiles[in_profile]; ok {
-		fmt.Printf("Deploying %s\n", in_profile)
-		config.Profiles["old"] = &parser.Section{Parent: ""}
-		err := deploySection(config, section, dryrun)
-		if err != nil {
-			return err
-		}
-	} else {
-		return fmt.Errorf("deploy \"%s\"", in_profile)
+// deploy links every entry of in_profile and its parents, and returns a config
+// whose "old" section records the links that were made.
+func deploy(config *parser.Config, in_profile string, dryrun bool) (*parser.Config, error) {
+	section, ok := config.Profiles[in_profile]
+	if !ok {
+		return nil, fmt.Errorf("deploy \"%s\"", in_profile)
+	}
+	fmt.Printf("Deploying %s\n", in_profile)
+
+	// dst -> src; a child's entry replaces its parent's for the same dst
+	links := map[string]string{}
+	if err := deploySections(config, section, links); err != nil {
+		return nil, err
 	}
 
-	return nil
+	deployed := &parser.Section{}
+	for dst, src := range links {
+		err := utils.Symlink(src, dst, dryrun)
+		if err != nil {
+			fmt.Printf("Failed to symlink: %s\n", err.Error())
+		} else {
+			deployed.Entries = append(deployed.Entries, parser.Entry{Src: src, Dst: dst})
+		}
+	}
+
+	return &parser.Config{Profiles: map[string]*parser.Section{"old": deployed}}, nil
 }
 
-func deploySection(config *parser.Config, section *parser.Section, dryrun bool) error {
+func deploySections(config *parser.Config, section *parser.Section, links map[string]string) error {
 	if section.Parent != "" {
 		if parentSection, ok := config.Profiles[section.Parent]; ok {
-			err := deploySection(config, parentSection, dryrun)
+			err := deploySections(config, parentSection, links)
 			if err != nil {
 				return err
 			}
@@ -158,12 +172,7 @@ func deploySection(config *parser.Config, section *parser.Section, dryrun bool) 
 	}
 
 	for _, entry := range section.Entries {
-		err := utils.Symlink(entry.Src, entry.Dst, dryrun)
-		if err != nil {
-			fmt.Printf("Failed to symlink: %s\n", err.Error())
-		} else {
-			config.Profiles["old"].Entries = append(config.Profiles["old"].Entries, parser.Entry{Src: entry.Src, Dst: entry.Dst})
-		}
+		links[entry.Dst] = entry.Src
 	}
 
 	return nil
