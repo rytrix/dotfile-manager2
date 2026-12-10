@@ -36,7 +36,7 @@ func main() {
 	}
 
 	if *deploy_section == "old" {
-		fmt.Printf("Cannot deploy section \"old\", it is reserved")
+		fmt.Printf("Cannot deploy section \"old\", it is reserved\n")
 		return
 	}
 
