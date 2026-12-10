@@ -41,7 +41,7 @@ func main() {
 		
 		// Check if the profile exists
 		if _, ok := config.Profiles[*deploy_section]; !ok {
-			fmt.Printf("Failed to find section: %s\n", *deploy_section)
+			fmt.Printf("Failed to find section: \"%s\"\n", *deploy_section)
 			return
 		}
 
@@ -113,10 +113,11 @@ func deploy_section(config *parser.Config, section *parser.Section, dryrun bool)
 	}
 
 	for _, entry := range section.Entries {
-		config.Profiles["old"].Entries = append(config.Profiles["old"].Entries, parser.Entry{Src: entry.Src, Dst: entry.Dst})
 		err := utils.Symlink(entry.Src, entry.Dst, dryrun)
 		if err != nil {
 			fmt.Printf("symlink: %s", err.Error())
+		} else {
+			config.Profiles["old"].Entries = append(config.Profiles["old"].Entries, parser.Entry{Src: entry.Src, Dst: entry.Dst})
 		}
 	}
 
