@@ -1,6 +1,7 @@
 package main
 
 import "fmt"
+import "os"
 import "flag"
 import "path/filepath"
 
@@ -8,6 +9,13 @@ import "github.com/rytrix/dotfile-manager2/parser"
 import "github.com/rytrix/dotfile-manager2/utils"
 
 func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "Failed to", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	dryrun := flag.Bool("dryrun", true, "print actions without doing them")
 	help := flag.Bool("help", false, "print the help menu")
 	config_file := flag.String("config", "config", "the config file to load")
@@ -22,74 +30,61 @@ func main() {
 	}
 	if *help {
 		flag.Usage()
-		return
+		return nil
 	}
 
-	var err error
-	*config_file, err = filepath.Abs(*config_file)
+	config_path, err := filepath.Abs(*config_file)
 	if err != nil {
-		fmt.Println("Failed to", err.Error())
-		return
+		return err
 	}
-	utils.ConfigPath = filepath.Dir(*config_file)
+	utils.ConfigPath = filepath.Dir(config_path)
 
-	config, err := parser.Load(*config_file)
+	config, err := parser.Load(config_path)
 	if err != nil {
-		fmt.Println("Failed to", err.Error())
-		return
+		return err
 	}
 
 	if *profiles {
 		printProfiles(&config)
-		return
+		return nil
 	}
 
 	if *deploy_section != "" {
-		err := checkChain(&config, *deploy_section)
-		if err != nil {
-			fmt.Println("Failed to", err.Error())
-			return
+		if err := checkChain(&config, *deploy_section); err != nil {
+			return err
 		}
-		// clean old config, if it exists
-		old_config, err := parser.Load(*config_file + ".old")
 
+		// clean old config, if it exists
+		old_config, err := parser.Load(config_path + ".old")
 		if err == nil {
-			err = clean(&old_config, "old", *dryrun)
-			if err != nil {
-				fmt.Println("Failed to", err.Error())
-				return
+			if err := clean(&old_config, "old", *dryrun); err != nil {
+				return err
 			}
 		}
 
 		// Deploy new config
-		err = deploy(&config, *deploy_section, *dryrun)
-		if err != nil {
-			fmt.Println("Failed to", err.Error())
-			return
+		if err := deploy(&config, *deploy_section, *dryrun); err != nil {
+			return err
 		}
 
 		// Save the config file with the old section included as .old
 		if !*dryrun {
-			err = parser.Save(&config, *config_file+".old")
-			if err != nil {
-				fmt.Println("Failed to", err.Error())
-				return
+			if err := parser.Save(&config, config_path+".old"); err != nil {
+				return err
 			}
 		}
 	}
 
 	if *clean_section != "" {
-		err := checkChain(&config, *clean_section)
-		if err != nil {
-			fmt.Println("Failed to", err.Error())
-			return
+		if err := checkChain(&config, *clean_section); err != nil {
+			return err
 		}
-		err = clean(&config, *clean_section, *dryrun)
-		if err != nil {
-			fmt.Println("Failed to", err.Error())
-			return
+		if err := clean(&config, *clean_section, *dryrun); err != nil {
+			return err
 		}
 	}
+
+	return nil
 }
 
 func checkChain(config *parser.Config, name string) error {
