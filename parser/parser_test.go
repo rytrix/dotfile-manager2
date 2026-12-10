@@ -56,6 +56,26 @@ ok -> ~/ok
 	}
 }
 
+// "#" starts a comment anywhere on a line, including after a header or entry.
+func TestLoadSkipsComments(t *testing.T) {
+	cfg := load(t, `# before any section
+#[commented-out]
+[s inherits base] # comment after a header
+# a comment -> with an arrow
+   # indented comment
+a -> ~/a # comment after an entry
+b -> ~/b#no space needed
+[base]
+`)
+	want := map[string]*Section{
+		"s":    {Parent: "base", Entries: []Entry{{"a", "~/a"}, {"b", "~/b"}}},
+		"base": {},
+	}
+	if !reflect.DeepEqual(cfg.Profiles, want) {
+		t.Errorf("got %+v\nwant %+v", dump(cfg.Profiles), dump(want))
+	}
+}
+
 func TestLoadMissingFile(t *testing.T) {
 	if _, err := Load(filepath.Join(t.TempDir(), "nope")); err == nil {
 		t.Error("expected an error for a missing file")

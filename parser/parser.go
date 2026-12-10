@@ -63,6 +63,9 @@ func parseHeader(scanner *bufio.Scanner, config *Config) (hit_header bool, err e
 	// [header]			GOOD
 	text = strings.TrimSpace(text)
 
+	text, _, _ = strings.Cut(text, "#")
+	text = strings.TrimSpace(text)
+
 	if strings.HasPrefix(text, "[") && strings.HasSuffix(text, "]") {
 		// Handle header
 		text, _ = strings.CutPrefix(text, "[")
@@ -122,6 +125,13 @@ func parseEntry(scanner *bufio.Scanner) (entry Entry, err error, stop bool) {
 	if strings.HasPrefix(text, "[") {
 		return Entry{}, fmt.Errorf("entry is a header"), true
 	}
+
+	if strings.HasPrefix(text, "#") {
+		return Entry{}, fmt.Errorf("comment"), false
+	}
+
+	text, _, _ = strings.Cut(text, "#")
+	text = strings.TrimSpace(text)
 
 	before, after, found := strings.Cut(text, "->")
 	if found {
